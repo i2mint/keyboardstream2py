@@ -9,6 +9,12 @@ import pytest
 from keyboardstream2py import getch as g
 
 
+# On Windows the implementation is msvcrt, which reads the console and would block a test.
+not_windows = pytest.mark.skipif(
+    sys.platform.startswith("win"), reason="msvcrt reads the console, not stdin"
+)
+
+
 def test_importing_never_needs_a_terminal(monkeypatch):
     monkeypatch.setattr(sys, "stdin", io.StringIO("x"))  # no fileno, like a notebook
     import importlib
@@ -17,6 +23,7 @@ def test_importing_never_needs_a_terminal(monkeypatch):
     assert g.getch._impl is None
 
 
+@not_windows
 def test_stdin_without_a_file_gives_a_clear_error(monkeypatch):
     monkeypatch.setattr(sys, "stdin", io.StringIO("x"))
     with pytest.raises(g.NotATerminalError, match="needs a terminal"):
@@ -25,6 +32,7 @@ def test_stdin_without_a_file_gives_a_clear_error(monkeypatch):
         g._Getch(True)()
 
 
+@not_windows
 def test_a_piped_stdin_is_read_character_by_character(monkeypatch):
     r, w = os.pipe()
     os.write(w, b"ab")
