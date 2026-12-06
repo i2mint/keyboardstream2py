@@ -1,24 +1,99 @@
 """The util to capture keyboard strokes"""
 
-__all__ = ["getch"]
+__all__ = ["getch", "NotATerminalError"]
+
+
+class NotATerminalError(RuntimeError):
+    """Keyboard capture was asked for where stdin cannot provide it."""
+
+
+def _stdin_fileno():
+    """The file descriptor of ``sys.stdin``, or ``None`` when it has none (a notebook or
+    IDE console replaces it with an object that is not backed by a file)."""
+    import sys
+
+    try:
+        return sys.stdin.fileno()
+    except (
+        AttributeError,
+        ValueError,
+        OSError,
+    ):  # io.UnsupportedOperation is an OSError
+        return None
 
 
 class _Getch:
     """
     Gets a single character from standard input.  Does not echo to the screen.
+
+    The implementation is chosen on first use, not on import, so that importing this
+    module works anywhere (a notebook, an IDE console, a documentation build):
+
+    - Windows: ``msvcrt``;
+    - a terminal: ``termios`` (raw or cbreak mode);
+    - stdin is a pipe or a file: its characters, read as they come (no terminal modes);
+    - stdin is not backed by a file (a notebook): :class:`NotATerminalError`, saying so.
     """
 
     def __init__(self, is_blocking=True):
+        self._is_blocking = is_blocking
+        self._impl = None
+
+    @property
+    def impl(self):
+        if self._impl is None:
+            self._impl = self._choose(self._is_blocking)
+        return self._impl
+
+    @staticmethod
+    def _choose(is_blocking):
         try:
-            self.impl = _GetchWindows(is_blocking)
+            return _GetchWindows(is_blocking)
         except (ImportError, ModuleNotFoundError):
-            self.impl = _GetchUnix(is_blocking)
+            pass
+        import sys
+
+        if _stdin_fileno() is None:
+            raise NotATerminalError(
+                "Keyboard capture needs a terminal, and stdin here is not backed by a "
+                "file (a notebook or an IDE console?). Run it in a terminal."
+            )
+        if sys.stdin.isatty():
+            return _GetchUnix(is_blocking)
+        return _GetchStream(is_blocking)
 
     def __getattr__(self, attr):
+        if attr.startswith("_"):  # not ours to resolve (copy, pickle, introspection)
+            raise AttributeError(attr)
         return getattr(self.impl, attr)
 
     def __call__(self):
         return self.impl()
+
+
+class _GetchStream:
+    """Reads characters from a stdin that is a pipe or a file (no terminal to configure)."""
+
+    def __init__(self, is_blocking):
+        self._getch = self.blocking if is_blocking is True else self.non_blocking
+
+    def blocking(self):
+        import sys
+
+        return sys.stdin.read(1)
+
+    def non_blocking(self):
+        import select, sys
+
+        if select.select([sys.stdin], [], [], 0)[0]:
+            return sys.stdin.read(1) or None
+        return None
+
+    def restore_settings(self):
+        pass
+
+    def __call__(self):
+        return self._getch()
 
 
 class _GetchUnix:
