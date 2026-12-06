@@ -6,6 +6,7 @@
 ## Pages in this subsection
 
 - [keyboardstream2py](keyboardstream2py.html.md): Keyboard input stream2py interface
+- [keyboardstream2py.getch](keyboardstream2py.getch.html.md): The util to capture keyboard strokes
 - [keyboardstream2py.keyboard_input](keyboardstream2py.keyboard_input.html.md): keyboard strokes input reader
 
 ## Optional

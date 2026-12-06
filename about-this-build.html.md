@@ -2,16 +2,18 @@
 
 # About this build
 
-This documentation was built on **2026-11-22 19:23 UTC** from commit <a href="https://github.com/i2mint/keyboardstream2py/commit/79c559a3062ed016d1c9a616e0c039337a3b1ee5"><code>79c559a</code></a> on branch <code>master</code>, for **keyboardstream2py 0.1.3** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 05:34 UTC** from commit <a href="https://github.com/i2mint/keyboardstream2py/commit/ca70a27275eb2e246f129b758558592762e3045e"><code>ca70a27</code></a> on branch <code>master</code>, for **keyboardstream2py 0.1.4** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.1.4) is behind the latest release on PyPI (0.1.5): `pip install keyboardstream2py` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                                 |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/keyboardstream2py/commit/79c559a3062ed016d1c9a616e0c039337a3b1ee5"><code>79c559a3062ed016d1c9a616e0c039337a3b1ee5</code></a> |
+| Commit              | <a href="https://github.com/i2mint/keyboardstream2py/commit/ca70a27275eb2e246f129b758558592762e3045e"><code>ca70a27275eb2e246f129b758558592762e3045e</code></a> |
 | Branch              | <code>master</code>                                                                                                                                             |
 | Tags at this commit | none                                                                                                                                                            |
 | Working tree        | clean                                                                                                                                                           |
@@ -22,15 +24,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                                |
 |--------------|------------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/keyboardstream2py</code>                                                          |
-| Run          | <a href="https://github.com/i2mint/keyboardstream2py/actions/runs/45060313268">45060313268</a> |
+| Run          | <a href="https://github.com/i2mint/keyboardstream2py/actions/runs/47613603720">47613603720</a> |
 | Ref          | <code>refs/heads/master</code>                                                                 |
-| Event commit | <code>79c559a3062ed016d1c9a616e0c039337a3b1ee5</code> (in the history of the built commit)     |
+| Event commit | <code>ca70a27275eb2e246f129b758558592762e3045e</code> (in the history of the built commit)     |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.23  |
+| epythet  | 0.2.26  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -49,14 +51,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/keyboardstream2py/0.1.3/">0.1.3</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/keyboardstream2py/0.1.5/">0.1.5</a>, newer than the documented version (0.1.4).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/keyboardstream2py && cd keyboardstream2py
-git checkout 79c559a3062ed016d1c9a616e0c039337a3b1ee5
-pip install "epythet==0.2.23"
+git checkout ca70a27275eb2e246f129b758558592762e3045e
+pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 
