@@ -3,6 +3,7 @@
 from collections import deque
 import operator
 import threading
+import time
 from typing import Any
 
 from stream2py import SourceReader
@@ -25,8 +26,9 @@ class KeyboardInputSourceReader(SourceReader, threading.Thread):
     it, so no key pressed after ``close()`` is taken. A reader can be opened again.
 
     When stdin is a pipe or a file, its characters are read, and the thread stops at the
-    end of it: ``read()`` then gives ``None``. When stdin is neither (a notebook),
-    ``open()`` raises :class:`keyboardstream2py.getch.NotATerminalError`.
+    end of it: ``read()`` then gives ``None``, and iterating ends. When stdin is neither (a
+    notebook), ``open()`` raises :class:`keyboardstream2py.getch.NotATerminalError`. On
+    Windows, the console is read whatever stdin is.
     """
 
     def __init__(self):
@@ -60,6 +62,18 @@ class KeyboardInputSourceReader(SourceReader, threading.Thread):
         if len(self.data):
             return self.data.popleft()
 
+    def __iter__(self):
+        """Iterate over the items, until the input ends or the reader is closed."""
+        while True:
+            is_reading = self.is_alive()  # asked before read(), so as to miss no item
+            data = self.read()
+            if data is not None:
+                yield data
+            elif is_reading:
+                time.sleep(self._sleep_time_on_iter_none_s)
+            else:
+                return
+
     def close(self):
         self._stop_reading()
 
@@ -67,6 +81,12 @@ class KeyboardInputSourceReader(SourceReader, threading.Thread):
         self.stop_event.set()
         if self.is_alive() and threading.current_thread() not in (self, self._worker):
             self.join()
+
+    def start(self) -> None:
+        """Read in the thread that the reader itself is, for once. Rather use ``open()``."""
+        if self._worker is not None:  # or two threads would share the keys
+            raise RuntimeError("Not to be started after open(), which can be repeated")
+        super().start()
 
     def is_alive(self) -> bool:
         """Whether keys are being read, in whichever thread."""
@@ -114,14 +134,8 @@ class KeyboardInputSourceReader(SourceReader, threading.Thread):
 if __name__ == "__main__":
     with KeyboardInputSourceReader() as source:
         print("getch! Press any key! Esc to quit!", end="\n\r")
-        while True:
-            is_reading = source.is_alive()  # asked before read(), so as to miss no item
-            data = source.read()
-            if data is not None:
-                index, timestamp, char = data
-                print(f"{timestamp}: {char}", end="\n\r")
+        for index, timestamp, char in source:
+            print(f"{timestamp}: {char}", end="\n\r")
 
-                if char == "\x1b":  # ESC key
-                    break
-            elif not is_reading:  # the end of a pipe or a file
+            if char == "\x1b":  # ESC key
                 break

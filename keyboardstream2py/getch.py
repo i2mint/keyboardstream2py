@@ -1,5 +1,6 @@
 """The util to capture keyboard strokes"""
 
+import threading
 from contextlib import contextmanager
 
 __all__ = ["getch", "NotATerminalError"]
@@ -142,7 +143,16 @@ class _GetchStream(_GetchPosix):
 
 
 class _GetchUnix(_GetchPosix):
-    """Reads keys from a terminal."""
+    """Reads keys from a terminal.
+
+    The keys that edit a line (Backspace, Ctrl-U and the like) reach ``blocking`` only:
+    between two calls of ``non_blocking``, the terminal is back to editing lines itself.
+    """
+
+    # Who holds a terminal in raw mode, by file number: [how many, the settings before the
+    # first]. The last one out restores them, in whatever order they leave.
+    _raw_mode_holders = {}
+    _raw_mode_lock = threading.Lock()
 
     def __init__(self, is_blocking):
         import sys, termios
@@ -151,34 +161,41 @@ class _GetchUnix(_GetchPosix):
         self.fd = sys.stdin.fileno()
         self.old_settings = termios.tcgetattr(self.fd)
 
-    @staticmethod
     @contextmanager
-    def _terminal_mode(set_mode):
-        import sys, termios
+    def _keys_unprocessed(self):
+        import sys, termios, tty
 
         fd = sys.stdin.fileno()
-        old_settings = termios.tcgetattr(fd)
+        with self._raw_mode_lock:
+            if fd not in self._raw_mode_holders:
+                old_settings = termios.tcgetattr(fd)
+                # TCSADRAIN and not the default TCSAFLUSH, which throws away waiting keys
+                tty.setraw(fd, termios.TCSADRAIN)
+                self._raw_mode_holders[fd] = [0, old_settings]
+            self._raw_mode_holders[fd][0] += 1
         try:
-            # TCSADRAIN and not the default TCSAFLUSH, which throws away waiting keys
-            set_mode(fd, termios.TCSADRAIN)
             yield
         finally:
-            termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
-
-    def _keys_unprocessed(self):
-        import tty
-
-        return self._terminal_mode(tty.setraw)
+            with self._raw_mode_lock:
+                self._raw_mode_holders[fd][0] -= 1
+                if not self._raw_mode_holders[fd][0]:
+                    _, old_settings = self._raw_mode_holders.pop(fd)
+                    termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
 
     def blocking(self):
         with self._keys_unprocessed():
             return self._wait_for_char()
 
     def non_blocking(self):
-        import tty
+        import sys, termios, tty
 
-        with self._terminal_mode(tty.setcbreak):
+        fd = sys.stdin.fileno()
+        old_settings = termios.tcgetattr(fd)
+        try:
+            tty.setcbreak(fd, termios.TCSADRAIN)  # as above, to keep the waiting keys
             return self._wait_for_char(timeout=0) or None
+        finally:
+            termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
 
     def restore_settings(self):
         import sys, termios

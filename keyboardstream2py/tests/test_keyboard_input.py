@@ -87,6 +87,20 @@ def test_blocking_says_the_input_has_ended_with_an_empty_string(monkeypatch):
 
 
 @not_windows
+def test_iterating_ends_with_a_pipe(monkeypatch):
+    with piped_stdin(monkeypatch, b"ab", ended=True):
+        with KeyboardInputSourceReader() as reader:
+            chars = []
+            looping = threading.Thread(
+                target=lambda: chars.extend(char for _, _, char in reader), daemon=True
+            )
+            looping.start()
+            looping.join(PATIENCE_S)
+            assert not looping.is_alive()
+            assert chars == ["a", "b"]
+
+
+@not_windows
 def test_a_reader_can_be_opened_again(monkeypatch):
     reader = KeyboardInputSourceReader()
     with piped_stdin(monkeypatch) as w:
@@ -129,6 +143,14 @@ def test_open_after_start_leaves_one_thread_reading(monkeypatch):
 
 
 @not_windows
+def test_start_after_open_is_refused(monkeypatch):
+    with piped_stdin(monkeypatch):
+        with KeyboardInputSourceReader() as reader:
+            with pytest.raises(RuntimeError):
+                reader.start()
+
+
+@not_windows
 def test_a_key_pressed_after_close_is_not_taken(monkeypatch):
     with piped_stdin(monkeypatch) as w:
         with KeyboardInputSourceReader() as reader:
@@ -167,8 +189,9 @@ def test_a_character_that_comes_in_two_parts_is_put_together(monkeypatch):
 
 
 @not_windows
-def test_a_bad_byte_does_not_spoil_the_characters_after_it(monkeypatch):
-    with piped_stdin(monkeypatch, b"\xffok"):
+@pytest.mark.parametrize("bad", [b"\xff", b"\xc3."])  # never right, and cut short
+def test_bad_bytes_do_not_spoil_the_characters_after_them(monkeypatch, bad):
+    with piped_stdin(monkeypatch, bad + b"ok"):
         getch = g._Getch(True)
         with pytest.raises(UnicodeDecodeError):
             getch.blocking()
@@ -198,6 +221,24 @@ def test_the_terminal_does_not_echo_until_the_reader_is_closed(monkeypatch):
                 wait_until(lambda: item.append(reader.read()) or item[-1] is not None)
                 assert item[-1][2] == key
                 assert not echoes(fd)  # also between two keys
+        assert echoes(fd)
+
+
+@not_windows
+@pytest.mark.parametrize("closed_first", [0, 1])
+def test_the_last_of_two_readers_restores_the_terminal(monkeypatch, closed_first):
+    with terminal_stdin(monkeypatch) as master:
+        fd = sys.stdin.fileno()
+        readers = [KeyboardInputSourceReader(), KeyboardInputSourceReader()]
+        for reader in readers:
+            reader.open()
+        wait_until(lambda: g._GetchUnix._raw_mode_holders.get(fd, [0])[0] == 2)
+        first, last = readers[closed_first], readers[1 - closed_first]
+        first.close()
+        assert not echoes(fd)
+        os.write(master, b"x")
+        wait_until(lambda: characters(last) == ["x"])
+        last.close()
         assert echoes(fd)
 
 

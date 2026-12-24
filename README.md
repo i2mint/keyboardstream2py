@@ -18,4 +18,4 @@ with KeyboardInputSourceReader() as source:
             break
 ```
 
-A reader can be opened again after it was closed. If stdin is a pipe or a file, its characters are read until it ends. In a notebook, which has no terminal, `open()` raises `NotATerminalError`.
+A reader can be opened again after it was closed. If stdin is a pipe or a file, its characters are read until it ends, and so does the loop. In a notebook, which has no terminal, `open()` raises `NotATerminalError`. (On Windows, the console is read whatever stdin is.)
