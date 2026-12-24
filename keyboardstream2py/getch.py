@@ -1,5 +1,7 @@
 """The util to capture keyboard strokes"""
 
+from contextlib import contextmanager
+
 __all__ = ["getch", "NotATerminalError"]
 
 
@@ -31,7 +33,8 @@ class _Getch:
 
     - Windows: ``msvcrt``;
     - a terminal: ``termios`` (raw or cbreak mode);
-    - stdin is a pipe or a file: its characters, read as they come (no terminal modes);
+    - stdin is a pipe or a file: its characters, read as they come (no terminal modes),
+      then ``""`` at its end;
     - stdin is not backed by a file (a notebook): :class:`NotATerminalError`, saying so.
     """
 
@@ -71,83 +74,123 @@ class _Getch:
         return self.impl()
 
 
-class _GetchStream:
-    """Reads characters from a stdin that is a pipe or a file (no terminal to configure)."""
+class _GetchPosix:
+    """What reading a pipe and reading a terminal have in common: the file number of
+    stdin, waited on with ``select`` and read with ``os.read``.
+
+    ``sys.stdin.read`` is not used, because it takes all the waiting characters into
+    Python's own buffer, where ``select`` does not see them. The other side of this:
+    what the program already took in through ``input()`` or ``sys.stdin`` is not seen here.
+    """
 
     def __init__(self, is_blocking):
         self._getch = self.blocking if is_blocking is True else self.non_blocking
+        self._decoder = None
+
+    @contextmanager
+    def _keys_unprocessed(self):
+        """While in this context, keys arrive one by one and are not echoed."""
+        yield
+
+    def _decode(self, data):
+        """The character that ``data`` completes, or ``""`` when more bytes must come."""
+        import codecs, sys
+
+        if self._decoder is None:
+            self._decoder = codecs.getincrementaldecoder(
+                getattr(sys.stdin, "encoding", None) or "utf-8"
+            )(getattr(sys.stdin, "errors", None) or "strict")
+        try:
+            return self._decoder.decode(data, final=not data)
+        except UnicodeDecodeError:
+            self._decoder.reset()  # or the bad bytes would spoil every later character
+            raise
+
+    def _wait_for_char(self, timeout=None):
+        """The next character, ``""`` at the end of the input, or ``None`` when no whole
+        character came within ``timeout`` seconds (``None``: wait for as long as it takes)."""
+        import os, select, sys
+
+        fd = sys.stdin.fileno()
+        while select.select([fd], [], [], timeout)[0]:
+            data = os.read(fd, 1)  # one byte: the rest stays where select sees it
+            char = self._decode(data)
+            if char or not data:
+                return char
+        return None
+
+    def __call__(self):
+        return self._getch()
+
+
+class _GetchStream(_GetchPosix):
+    """Reads characters from a stdin that is a pipe or a file (no terminal to configure).
+
+    A pipe or a file ends: from then on ``blocking`` returns ``""`` at once, every time,
+    so a loop over it must stop there. ``non_blocking`` returns ``None``, as it does when
+    nothing is waiting.
+    """
 
     def blocking(self):
-        import sys
-
-        return sys.stdin.read(1)
+        return self._wait_for_char()
 
     def non_blocking(self):
-        import select, sys
-
-        if select.select([sys.stdin], [], [], 0)[0]:
-            return sys.stdin.read(1) or None
-        return None
+        return self._wait_for_char(timeout=0) or None
 
     def restore_settings(self):
         pass
 
-    def __call__(self):
-        return self._getch()
 
+class _GetchUnix(_GetchPosix):
+    """Reads keys from a terminal."""
 
-class _GetchUnix:
     def __init__(self, is_blocking):
-        import tty, sys, termios
+        import sys, termios
 
+        super().__init__(is_blocking)
         self.fd = sys.stdin.fileno()
         self.old_settings = termios.tcgetattr(self.fd)
-        if is_blocking is True:
-            self._getch = self.blocking
-        else:
-            self._getch = self.non_blocking
 
-    def blocking(self):
-        import sys, tty, termios
+    @staticmethod
+    @contextmanager
+    def _terminal_mode(set_mode):
+        import sys, termios
 
         fd = sys.stdin.fileno()
         old_settings = termios.tcgetattr(fd)
         try:
-            tty.setraw(sys.stdin.fileno())
-            ch = sys.stdin.read(1)
+            # TCSADRAIN and not the default TCSAFLUSH, which throws away waiting keys
+            set_mode(fd, termios.TCSADRAIN)
+            yield
         finally:
             termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
-        return ch
+
+    def _keys_unprocessed(self):
+        import tty
+
+        return self._terminal_mode(tty.setraw)
+
+    def blocking(self):
+        with self._keys_unprocessed():
+            return self._wait_for_char()
 
     def non_blocking(self):
-        import sys, tty, termios
+        import tty
 
-        old_settings = termios.tcgetattr(sys.stdin)
-        ch = None
-        try:
-            tty.setcbreak(sys.stdin.fileno())
-            if self._is_data():
-                ch = sys.stdin.read(1)
-        finally:
-            termios.tcsetattr(sys.stdin, termios.TCSADRAIN, old_settings)
-        return ch
+        with self._terminal_mode(tty.setcbreak):
+            return self._wait_for_char(timeout=0) or None
 
     def restore_settings(self):
-        import sys, tty, termios
+        import sys, termios
 
         termios.tcsetattr(sys.stdin, termios.TCSADRAIN, self.old_settings)
 
-    @staticmethod
-    def _is_data():
-        import select, sys
-
-        return select.select([sys.stdin], [], [], 0) == ([sys.stdin], [], [])
-
-    def __call__(self):
-        return self._getch()
-
 
 class _GetchWindows:
+    """Reads keys from the Windows console, as text (``getwch``, not the bytes of ``getch``)."""
+
+    _poll_interval_s = 0.01
+
     def __init__(self, is_blocking):
         import msvcrt
 
@@ -156,16 +199,29 @@ class _GetchWindows:
         else:
             self._getch = self.non_blocking
 
+    @contextmanager
+    def _keys_unprocessed(self):
+        yield  # the console functions of msvcrt neither echo nor wait for Enter
+
+    def _wait_for_char(self, timeout):
+        """The next character, or ``None`` when none came within ``timeout`` seconds."""
+        import time
+
+        deadline = time.monotonic() + timeout
+        while (char := self.non_blocking()) is None and time.monotonic() < deadline:
+            time.sleep(self._poll_interval_s)
+        return char
+
     def blocking(self):
         import msvcrt
 
-        return msvcrt.getch()
+        return msvcrt.getwch()
 
     def non_blocking(self):
         import msvcrt
 
         if msvcrt.kbhit():
-            return msvcrt.getch()
+            return msvcrt.getwch()
 
     def restore_settings(self):
         pass
@@ -175,33 +231,3 @@ class _GetchWindows:
 
 
 getch = _Getch()
-
-
-def smoke_test_getch():
-    import sys
-
-    def getch_loop(is_blocking=True):
-        print(
-            f"{'Blocking' if is_blocking is True else 'Non-blocking'} "
-            "getch! Press any key! Esc to quit!"
-        )
-        i = 0
-        getch_func = getch.blocking if is_blocking is True else getch.non_blocking
-        while True:
-            char = getch_func()
-            if char or i % 15000 == 0:
-                print(f"{i}: {char}")
-
-            if char == "\x1b":  # ESC key
-                break
-            i += 1
-
-    getch_file, *args = sys.argv
-
-    print(
-        "Getch! Echo key press usage:\n"
-        f"Blocking mode: python {getch_file}\n"
-        f"Non-blocking mode: python {getch_file} False\n"
-    )
-
-    getch_loop(is_blocking=False if len(args) and args[0] == "False" else True)
