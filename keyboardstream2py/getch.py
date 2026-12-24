@@ -1,6 +1,7 @@
 """The util to capture keyboard strokes"""
 
 import threading
+import weakref
 from contextlib import contextmanager
 
 __all__ = ["getch", "NotATerminalError"]
@@ -88,9 +89,11 @@ class _GetchPosix:
     # to waiting, not on to a read that only the next key would end.
     _read_lock = threading.Lock()
 
+    # By stdin, and shared, since the bytes of one character may go to several readers
+    _decoders = weakref.WeakKeyDictionary()
+
     def __init__(self, is_blocking):
         self._getch = self.blocking if is_blocking is True else self.non_blocking
-        self._decoder = None
 
     @contextmanager
     def _keys_unprocessed(self):
@@ -101,14 +104,15 @@ class _GetchPosix:
         """The character that ``data`` completes, or ``""`` when more bytes must come."""
         import codecs, sys
 
-        if self._decoder is None:
-            self._decoder = codecs.getincrementaldecoder(
+        decoder = self._decoders.get(sys.stdin)
+        if decoder is None:
+            decoder = self._decoders[sys.stdin] = codecs.getincrementaldecoder(
                 getattr(sys.stdin, "encoding", None) or "utf-8"
             )(getattr(sys.stdin, "errors", None) or "strict")
         try:
-            return self._decoder.decode(data, final=not data)
+            return decoder.decode(data, final=not data)
         except UnicodeDecodeError:
-            self._decoder.reset()  # or the bad bytes would spoil every later character
+            decoder.reset()  # or the bad bytes would spoil every later character
             raise
 
     def _wait_for_char(self, timeout=None):
@@ -122,7 +126,7 @@ class _GetchPosix:
                 if not select.select([fd], [], [], 0)[0]:
                     continue  # another reader took it
                 data = os.read(fd, 1)  # one byte: the rest stays where select sees it
-            char = self._decode(data)
+                char = self._decode(data)
             if char or not data:
                 return char
         return None

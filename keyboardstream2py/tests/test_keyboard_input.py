@@ -260,29 +260,43 @@ def test_two_readers_can_be_closed_whoever_took_the_keys(monkeypatch):
                 thread.start()
             for thread in closing:
                 thread.join(PATIENCE_S)
-                assert not thread.is_alive(), "close() waits for one more key"
+            waiting = any(thread.is_alive() for thread in closing)
+            if waiting:  # let them end, or the terminal could not be closed either
+                os.write(master, b"xxxx")
+            assert not waiting, "close() waits for one more key"
+
+
+@not_windows
+def test_two_readers_do_not_split_a_character(monkeypatch):
+    with terminal_stdin(monkeypatch) as master:
+        readers = [KeyboardInputSourceReader(), KeyboardInputSourceReader()]
+        for reader in readers:
+            reader.open()
+        fd = sys.stdin.fileno()
+        wait_until(lambda: g._GetchUnix._raw_mode_holders.get(fd, [0])[0] == 2)
+        keys = "é€x" * 10
+        for n_keys, key in enumerate(keys, 1):
+            os.write(master, key.encode())
+            wait_until(lambda: sum(len(r.data) for r in readers) == n_keys)
+        for reader in readers:
+            assert reader.is_alive()
+            reader.close()
+        assert sorted("".join(characters(readers[0]) + characters(readers[1]))) == (
+            sorted(keys)
+        )
 
 
 @not_windows
 def test_non_blocking_leaves_the_mode_of_an_open_reader_alone(monkeypatch):
-    import termios
+    import tty
 
     with terminal_stdin(monkeypatch):
-        fd = sys.stdin.fileno()
         with KeyboardInputSourceReader():
-            wait_until(lambda: not echoes(fd))
-            before = termios.tcgetattr(fd)
-            getch = g._Getch(False)
-            seen = []
-            wait = getch.impl._wait_for_char
-
-            def looking(timeout):
-                seen.append(termios.tcgetattr(fd))
-                return wait(timeout)
-
-            monkeypatch.setattr(getch.impl, "_wait_for_char", looking)
-            assert getch.non_blocking() is None
-            assert seen == [before]
+            wait_until(lambda: not echoes(sys.stdin.fileno()))
+            changes = []
+            monkeypatch.setattr(tty, "setcbreak", lambda *args: changes.append(args))
+            assert g._Getch(False).non_blocking() is None
+            assert changes == []
 
 
 @not_windows
