@@ -242,6 +242,67 @@ def test_the_last_of_two_readers_restores_the_terminal(monkeypatch, closed_first
         assert echoes(fd)
 
 
+@not_windows
+def test_two_readers_can_be_closed_whoever_took_the_keys(monkeypatch):
+    with terminal_stdin(monkeypatch) as master:
+        for _ in range(4):
+            readers = [KeyboardInputSourceReader(), KeyboardInputSourceReader()]
+            for reader in readers:
+                reader.open()
+            fd = sys.stdin.fileno()
+            wait_until(lambda: g._GetchUnix._raw_mode_holders.get(fd, [0])[0] == 2)
+            time.sleep(0.02)  # both wait for a key now
+            for n_keys in range(1, 4):
+                os.write(master, b"x")
+                wait_until(lambda: sum(len(r.data) for r in readers) == n_keys)
+            closing = [threading.Thread(target=r.close, daemon=True) for r in readers]
+            for thread in closing:
+                thread.start()
+            for thread in closing:
+                thread.join(PATIENCE_S)
+                assert not thread.is_alive(), "close() waits for one more key"
+
+
+@not_windows
+def test_non_blocking_leaves_the_mode_of_an_open_reader_alone(monkeypatch):
+    import termios
+
+    with terminal_stdin(monkeypatch):
+        fd = sys.stdin.fileno()
+        with KeyboardInputSourceReader():
+            wait_until(lambda: not echoes(fd))
+            before = termios.tcgetattr(fd)
+            getch = g._Getch(False)
+            seen = []
+            wait = getch.impl._wait_for_char
+
+            def looking(timeout):
+                seen.append(termios.tcgetattr(fd))
+                return wait(timeout)
+
+            monkeypatch.setattr(getch.impl, "_wait_for_char", looking)
+            assert getch.non_blocking() is None
+            assert seen == [before]
+
+
+@not_windows
+def test_a_reader_opened_during_non_blocking_restores_the_terminal(monkeypatch):
+    with terminal_stdin(monkeypatch):
+        fd = sys.stdin.fileno()
+        reader = KeyboardInputSourceReader()
+        getch = g._Getch(False)
+
+        def opening_a_reader(timeout):
+            reader.open()
+            time.sleep(0.1)  # its thread gets as far as it can
+
+        monkeypatch.setattr(getch.impl, "_wait_for_char", opening_a_reader)
+        getch.non_blocking()
+        wait_until(lambda: not echoes(fd))
+        reader.close()
+        assert echoes(fd)
+
+
 @pytest.fixture
 def windows_console(monkeypatch):
     """A pretended ``msvcrt``, to which keys are given by appending to the list."""

@@ -84,6 +84,10 @@ class _GetchPosix:
     what the program already took in through ``input()`` or ``sys.stdin`` is not seen here.
     """
 
+    # One key wakes everyone who waits for it, and only one gets it: the others must go back
+    # to waiting, not on to a read that only the next key would end.
+    _read_lock = threading.Lock()
+
     def __init__(self, is_blocking):
         self._getch = self.blocking if is_blocking is True else self.non_blocking
         self._decoder = None
@@ -114,7 +118,10 @@ class _GetchPosix:
 
         fd = sys.stdin.fileno()
         while select.select([fd], [], [], timeout)[0]:
-            data = os.read(fd, 1)  # one byte: the rest stays where select sees it
+            with self._read_lock:
+                if not select.select([fd], [], [], 0)[0]:
+                    continue  # another reader took it
+                data = os.read(fd, 1)  # one byte: the rest stays where select sees it
             char = self._decode(data)
             if char or not data:
                 return char
@@ -190,12 +197,17 @@ class _GetchUnix(_GetchPosix):
         import sys, termios, tty
 
         fd = sys.stdin.fileno()
-        old_settings = termios.tcgetattr(fd)
-        try:
-            tty.setcbreak(fd, termios.TCSADRAIN)  # as above, to keep the waiting keys
-            return self._wait_for_char(timeout=0) or None
-        finally:
-            termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
+        # The lock is held to the end, so that no reader starts from, or ends in, our settings
+        with self._raw_mode_lock:
+            if fd in self._raw_mode_holders:
+                return self._wait_for_char(timeout=0) or None
+            old_settings = termios.tcgetattr(fd)
+            try:
+                # TCSADRAIN, as above, to keep the waiting keys
+                tty.setcbreak(fd, termios.TCSADRAIN)
+                return self._wait_for_char(timeout=0) or None
+            finally:
+                termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
 
     def restore_settings(self):
         import sys, termios
