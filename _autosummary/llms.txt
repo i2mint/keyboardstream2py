@@ -2,7 +2,6 @@
 
 > stream2py interface for keyboard inputs
 
-
 ## Pages in this subsection
 
 - [keyboardstream2py](keyboardstream2py.html.md): Keyboard input stream2py interface

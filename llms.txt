@@ -2,15 +2,14 @@
 
 > stream2py interface for keyboard inputs
 
-
 ## Pages
 
 - [keyboardstream2py](index.html.md): stream2py interface for keyboard inputs
-- [API reference](api.html.md): | &#96;keyboardstream2py&#96;   | Keyboard input stream2py interface   |
+- [API reference](api.html.md): | keyboardstream2py | Keyboard input stream2py interface |
 - [keyboardstream2py](_autosummary/keyboardstream2py.html.md): Keyboard input stream2py interface
 - [keyboardstream2py.getch](_autosummary/keyboardstream2py.getch.html.md): The util to capture keyboard strokes
 - [keyboardstream2py.keyboard_input](_autosummary/keyboardstream2py.keyboard_input.html.md): keyboard strokes input reader
-- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-06 05:34 UTC&#42;&#42; from commit &lt;a href="https://github.com/i2m...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-24 10:31 UTC from commit 109bb50 on branch master, for keybo...
 
 ## Optional
 

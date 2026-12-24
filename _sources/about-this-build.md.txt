@@ -5,19 +5,19 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-06 05:34 UTC** from commit <a href="https://github.com/i2mint/keyboardstream2py/commit/ca70a27275eb2e246f129b758558592762e3045e"><code>ca70a27</code></a> on branch <code>master</code>, for **keyboardstream2py 0.1.4** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-24 10:31 UTC** from commit <a href="https://github.com/i2mint/keyboardstream2py/commit/109bb509cf74e7ef124eaa5ef3d0e73512e9b45c"><code>109bb50</code></a> on branch <code>master</code>, for **keyboardstream2py 0.1.5** (from <code>pyproject.toml</code>).
 
 :::{warning}
 The documentation and the package may be misaligned:
 
-- The documented version (0.1.4) is behind the latest release on PyPI (0.1.5): `pip install keyboardstream2py` gives newer code than these docs describe.
+- The documented version (0.1.5) is behind the latest release on PyPI (0.1.6): `pip install keyboardstream2py` gives newer code than these docs describe.
 :::
 
 ## Source
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/i2mint/keyboardstream2py/commit/ca70a27275eb2e246f129b758558592762e3045e"><code>ca70a27275eb2e246f129b758558592762e3045e</code></a> |
+| Commit | <a href="https://github.com/i2mint/keyboardstream2py/commit/109bb509cf74e7ef124eaa5ef3d0e73512e9b45c"><code>109bb509cf74e7ef124eaa5ef3d0e73512e9b45c</code></a> |
 | Branch | <code>master</code> |
 | Tags at this commit | none |
 | Working tree | clean |
@@ -28,15 +28,15 @@ The documentation and the package may be misaligned:
 | | |
 |---|---|
 | Repository | <code>i2mint/keyboardstream2py</code> |
-| Run | <a href="https://github.com/i2mint/keyboardstream2py/actions/runs/47613603720">47613603720</a> |
+| Run | <a href="https://github.com/i2mint/keyboardstream2py/actions/runs/51565901266">51565901266</a> |
 | Ref | <code>refs/heads/master</code> |
-| Event commit | <code>ca70a27275eb2e246f129b758558592762e3045e</code> (in the history of the built commit) |
+| Event commit | <code>109bb509cf74e7ef124eaa5ef3d0e73512e9b45c</code> (in the history of the built commit) |
 
 ## Tools
 
 | | |
 |---|---|
-| epythet | 0.2.26 |
+| epythet | 0.2.32 |
 | Sphinx | 9.1.1 |
 | docutils | 0.22.4 |
 | Python | 3.12.16 |
@@ -55,14 +55,14 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/keyboardstream2py/0.1.5/">0.1.5</a>, newer than the documented version (0.1.4).
+Latest release: <a href="https://pypi.org/project/keyboardstream2py/0.1.6/">0.1.6</a>, newer than the documented version (0.1.5).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/keyboardstream2py && cd keyboardstream2py
-git checkout ca70a27275eb2e246f129b758558592762e3045e
-pip install "epythet==0.2.26"
+git checkout 109bb509cf74e7ef124eaa5ef3d0e73512e9b45c
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

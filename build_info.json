@@ -1,36 +1,36 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-06T05:34:18Z",
+  "built_at": "2026-12-24T10:31:11Z",
   "package": {
     "name": "keyboardstream2py",
-    "version": "0.1.4",
+    "version": "0.1.5",
     "display_name": "keyboardstream2py",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "ca70a27275eb2e246f129b758558592762e3045e",
-    "short_commit": "ca70a27",
+    "commit": "109bb509cf74e7ef124eaa5ef3d0e73512e9b45c",
+    "short_commit": "109bb50",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/keyboardstream2py",
-    "commit_url": "https://github.com/i2mint/keyboardstream2py/commit/ca70a27275eb2e246f129b758558592762e3045e",
+    "commit_url": "https://github.com/i2mint/keyboardstream2py/commit/109bb509cf74e7ef124eaa5ef3d0e73512e9b45c",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/keyboardstream2py",
-    "sha": "ca70a27275eb2e246f129b758558592762e3045e",
+    "sha": "109bb509cf74e7ef124eaa5ef3d0e73512e9b45c",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "47613603720",
-    "run_url": "https://github.com/i2mint/keyboardstream2py/actions/runs/47613603720",
+    "run_id": "51565901266",
+    "run_url": "https://github.com/i2mint/keyboardstream2py/actions/runs/51565901266",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.26",
+    "epythet": "0.2.32",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -56,20 +56,20 @@
   },
   "site": {
     "modules_documented": 3,
-    "objects_documented": 8
+    "objects_documented": 11
   },
   "pypi": {
     "checked": true,
-    "latest": "0.1.5",
+    "latest": "0.1.6",
     "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/keyboardstream2py && cd keyboardstream2py\ngit checkout ca70a27275eb2e246f129b758558592762e3045e\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/keyboardstream2py && cd keyboardstream2py\ngit checkout 109bb509cf74e7ef124eaa5ef3d0e73512e9b45c\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": false,
     "notes": [
-      "The documented version (0.1.4) is behind the latest release on PyPI (0.1.5): `pip install keyboardstream2py` gives newer code than these docs describe."
+      "The documented version (0.1.5) is behind the latest release on PyPI (0.1.6): `pip install keyboardstream2py` gives newer code than these docs describe."
     ]
   }
 }

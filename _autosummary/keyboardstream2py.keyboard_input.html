@@ -87,10 +87,13 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#keyboardstream2py.keyboard_input.KeyboardInputSourceReader"><code class="docutils literal notranslate"><span class="pre">KeyboardInputSourceReader</span></code></a><ul>
 <li><a class="reference internal" href="#keyboardstream2py.keyboard_input.KeyboardInputSourceReader.close"><code class="docutils literal notranslate"><span class="pre">KeyboardInputSourceReader.close()</span></code></a></li>
 <li><a class="reference internal" href="#keyboardstream2py.keyboard_input.KeyboardInputSourceReader.info"><code class="docutils literal notranslate"><span class="pre">KeyboardInputSourceReader.info</span></code></a></li>
+<li><a class="reference internal" href="#keyboardstream2py.keyboard_input.KeyboardInputSourceReader.is_alive"><code class="docutils literal notranslate"><span class="pre">KeyboardInputSourceReader.is_alive()</span></code></a></li>
+<li><a class="reference internal" href="#keyboardstream2py.keyboard_input.KeyboardInputSourceReader.join"><code class="docutils literal notranslate"><span class="pre">KeyboardInputSourceReader.join()</span></code></a></li>
 <li><a class="reference internal" href="#keyboardstream2py.keyboard_input.KeyboardInputSourceReader.key"><code class="docutils literal notranslate"><span class="pre">KeyboardInputSourceReader.key()</span></code></a></li>
 <li><a class="reference internal" href="#keyboardstream2py.keyboard_input.KeyboardInputSourceReader.open"><code class="docutils literal notranslate"><span class="pre">KeyboardInputSourceReader.open()</span></code></a></li>
 <li><a class="reference internal" href="#keyboardstream2py.keyboard_input.KeyboardInputSourceReader.read"><code class="docutils literal notranslate"><span class="pre">KeyboardInputSourceReader.read()</span></code></a></li>
 <li><a class="reference internal" href="#keyboardstream2py.keyboard_input.KeyboardInputSourceReader.run"><code class="docutils literal notranslate"><span class="pre">KeyboardInputSourceReader.run()</span></code></a></li>
+<li><a class="reference internal" href="#keyboardstream2py.keyboard_input.KeyboardInputSourceReader.start"><code class="docutils literal notranslate"><span class="pre">KeyboardInputSourceReader.start()</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -139,7 +142,7 @@ data-aria-dark="Switch to auto color mode">
 <table class="autosummary longtable docutils align-default">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="#keyboardstream2py.keyboard_input.KeyboardInputSourceReader" title="keyboardstream2py.keyboard_input.KeyboardInputSourceReader"><code class="xref py py-obj docutils literal notranslate"><span class="pre">KeyboardInputSourceReader</span></code></a>()</p></td>
-<td><p></p></td>
+<td><p>The keys pressed in a terminal, as <code class="docutils literal notranslate"><span class="pre">(index,</span> <span class="pre">timestamp,</span> <span class="pre">character)</span></code> items.</p></td>
 </tr>
 </tbody>
 </table>
@@ -148,6 +151,13 @@ data-aria-dark="Switch to auto color mode">
 <dt class="sig sig-object py" id="keyboardstream2py.keyboard_input.KeyboardInputSourceReader">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">keyboardstream2py.keyboard_input.</span></span><span class="sig-name descname"><span class="pre">KeyboardInputSourceReader</span></span><a class="reference internal" href="../_modules/keyboardstream2py/keyboard_input.html#KeyboardInputSourceReader"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#keyboardstream2py.keyboard_input.KeyboardInputSourceReader" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">SourceReader</span></code>, <a class="reference external" href="https://docs.python.org/3/library/threading.html#threading.Thread" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Thread</span></code></a></p>
+<p>The keys pressed in a terminal, as <code class="docutils literal notranslate"><span class="pre">(index,</span> <span class="pre">timestamp,</span> <span class="pre">character)</span></code> items.</p>
+<p><code class="docutils literal notranslate"><span class="pre">open()</span></code> starts a thread that takes the keys, and <code class="docutils literal notranslate"><span class="pre">close()</span></code> stops it and waits for
+it, so no key pressed after <code class="docutils literal notranslate"><span class="pre">close()</span></code> is taken. A reader can be opened again.</p>
+<p>When stdin is a pipe or a file, its characters are read, and the thread stops at the
+end of it: <code class="docutils literal notranslate"><span class="pre">read()</span></code> then gives <code class="docutils literal notranslate"><span class="pre">None</span></code>, and iterating ends. When stdin is neither (a
+notebook), <code class="docutils literal notranslate"><span class="pre">open()</span></code> raises <a class="reference internal" href="keyboardstream2py.getch.html#keyboardstream2py.getch.NotATerminalError" title="keyboardstream2py.getch.NotATerminalError"><code class="xref py py-class docutils literal notranslate"><span class="pre">keyboardstream2py.getch.NotATerminalError</span></code></a>. On
+Windows, the console is read whatever stdin is.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="keyboardstream2py.keyboard_input.KeyboardInputSourceReader.close">
 <span class="sig-name descname"><span class="pre">close</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/keyboardstream2py/keyboard_input.html#KeyboardInputSourceReader.close"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#keyboardstream2py.keyboard_input.KeyboardInputSourceReader.close" title="Link to this definition">#</a></dt>
@@ -166,6 +176,28 @@ should be included with read data instead.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="keyboardstream2py.keyboard_input.KeyboardInputSourceReader.is_alive">
+<span class="sig-name descname"><span class="pre">is_alive</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/keyboardstream2py/keyboard_input.html#KeyboardInputSourceReader.is_alive"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#keyboardstream2py.keyboard_input.KeyboardInputSourceReader.is_alive" title="Link to this definition">#</a></dt>
+<dd><p>Whether keys are being read, in whichever thread.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="keyboardstream2py.keyboard_input.KeyboardInputSourceReader.join">
+<span class="sig-name descname"><span class="pre">join</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">timeout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/keyboardstream2py/keyboard_input.html#KeyboardInputSourceReader.join"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#keyboardstream2py.keyboard_input.KeyboardInputSourceReader.join" title="Link to this definition">#</a></dt>
+<dd><p>Wait for the thread that reads the keys to finish.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -214,6 +246,17 @@ target argument, if any, with sequential and keyword arguments taken
 from the args and kwargs arguments, respectively.</p>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="keyboardstream2py.keyboard_input.KeyboardInputSourceReader.start">
+<span class="sig-name descname"><span class="pre">start</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/keyboardstream2py/keyboard_input.html#KeyboardInputSourceReader.start"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#keyboardstream2py.keyboard_input.KeyboardInputSourceReader.start" title="Link to this definition">#</a></dt>
+<dd><p>Read in the thread that the reader itself is, for once. Rather use <code class="docutils literal notranslate"><span class="pre">open()</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
 </dd></dl>
 
 </section>
@@ -250,7 +293,7 @@ from the args and kwargs arguments, respectively.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=fd825880"></script>
+      <script src="../_static/documentation_options.js?v=59fadc99"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

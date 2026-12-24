@@ -113,12 +113,23 @@ data-aria-dark="Switch to auto color mode">
 <h1>keyboardstream2py<a class="headerlink" href="#keyboardstream2py" title="Link to this heading">#</a></h1>
 <p>stream2py interface for keyboard inputs</p>
 <p>To install:	<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">keyboardstream2py</span></code></p>
+<p>The keys pressed in a terminal, as <code class="docutils literal notranslate"><span class="pre">(index,</span> <span class="pre">timestamp,</span> <span class="pre">character)</span></code> items:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">keyboardstream2py</span><span class="w"> </span><span class="kn">import</span> <span class="n">KeyboardInputSourceReader</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="k">with</span> <span class="n">KeyboardInputSourceReader</span><span class="p">()</span> <span class="k">as</span> <span class="n">source</span><span class="p">:</span>
+</span><span data-line="4">    <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">timestamp</span><span class="p">,</span> <span class="n">char</span> <span class="ow">in</span> <span class="n">source</span><span class="p">:</span>
+</span><span data-line="5">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">timestamp</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">char</span><span class="si">!r}</span><span class="s2">"</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="s2">"</span><span class="se">\r\n</span><span class="s2">"</span><span class="p">)</span>  <span class="c1"># the terminal is in raw mode</span>
+</span><span data-line="6">        <span class="k">if</span> <span class="n">char</span> <span class="o">==</span> <span class="s2">"</span><span class="se">\x1b</span><span class="s2">"</span><span class="p">:</span>  <span class="c1"># the Esc key</span>
+</span><span data-line="7">            <span class="k">break</span>
+</span></pre></div>
+</div>
+<p>A reader can be opened again after it was closed. If stdin is a pipe or a file, its characters are read until it ends, and so does the loop. In a notebook, which has no terminal, <code class="docutils literal notranslate"><span class="pre">open()</span></code> raises <code class="docutils literal notranslate"><span class="pre">NotATerminalError</span></code>. (On Windows, the console is read whatever stdin is.)</p>
 <p class="epythet-aggregates">This documentation as a single file: <a href="keyboardstream2py.md">keyboardstream2py.md</a> (Markdown, for agents).</p>
 <div class="toctree-wrapper compound">
 </div>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-06 05:34 UTC from <a href="https://github.com/i2mint/keyboardstream2py/commit/ca70a27275eb2e246f129b758558592762e3045e">ca70a27</a> (master) · keyboardstream2py 0.1.4 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-24 10:31 UTC from <a href="https://github.com/i2mint/keyboardstream2py/commit/109bb509cf74e7ef124eaa5ef3d0e73512e9b45c">109bb50</a> (master) · keyboardstream2py 0.1.5 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
@@ -153,7 +164,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=fd825880"></script>
+      <script src="_static/documentation_options.js?v=59fadc99"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>
